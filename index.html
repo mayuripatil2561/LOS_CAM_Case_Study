@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Credit Appraisal Memorandum (CAM) redesign · Mayuri Patil</title>
+<meta name="description" content="Case study: redesigning credit review in a loan origination system to cut processing time by 50%.">
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3036e8"></rect><text x="50" y="61" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="800" fill="#ffffff">CAM</text></svg></template>
+<script src="./image-slot.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:#f4f5f9;color:#0f1013;font-family:"Manrope",system-ui,sans-serif;font-size:17px;line-height:1.65;text-wrap:pretty;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,figure,dl,dd,ol,ul,blockquote{margin:0}
+ol,ul{padding:0;list-style:none}
+::selection{background:rgba(48,54,232,.18)}
+a{color:#3036e8}
+a:hover{color:#2026b5}
+:focus-visible{outline:2px solid #3036e8;outline-offset:3px}
+</style>
+</helmet>
+
+<div ref="{{ progressRef }}" style="position:fixed; left:0; right:0; top:0; height:3px; z-index:60; background:#3036e8; transform:scaleX(0); transform-origin:left;"></div>
+<header style="position:fixed; top:0; left:0; right:0; z-index:50; background:rgba(244,245,249,.9); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid rgba(15,16,19,.08);">
+  <div style="max-width:1320px; margin:0 auto; padding:0 clamp(16px,3vw,40px); height:60px; display:flex; align-items:center; gap:12px;">
+    <button type="button" onClick="{{ toggleRail }}" aria-label="{{ toggleLabel }}" aria-expanded="{{ railExpanded }}" aria-controls="case-rail" title="{{ toggleLabel }} ( [ )" style="display:grid; place-items:center; flex:none; width:40px; height:40px; border:1px solid rgba(15,16,19,.1); border-radius:10px; background:{{ toggleBg }}; color:{{ toggleColor }}; cursor:pointer; transition:background .2s ease, color .2s ease;" style-hover="background:#eceefe; color:#3036e8;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+    <span style="min-width:0; display:flex; align-items:center; gap:8px; font-size:15px; font-weight:700; white-space:nowrap; overflow:hidden;"><span style="position:relative; flex:none; width:8px; height:8px; border-radius:50%; background:#1a9e5c;" data-live=""></span><span style="overflow:hidden; text-overflow:ellipsis;">Credit Appraisal Memorandum (CAM) redesign</span><span style="flex:none; font-weight:500; color:#4a4c53;">· Case study</span></span>
+    <span style="margin-left:auto; flex:none; display:{{ headStatus }}; align-items:center; gap:10px; font-family:'JetBrains Mono',monospace; font-size:13px; color:#4a4c53; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><span style="color:#3036e8;">{{ curPhase }}</span><span>·</span><span>{{ curLabel }}</span></span>
+  </div>
+</header>
+<sc-if value="{{ drawerOpen }}" hint-placeholder-val="{{ false }}"><div onClick="{{ closeDrawer }}" aria-hidden="true" style="position:fixed; left:0; right:0; top:60px; bottom:0; z-index:44; background:rgba(17,20,61,.32);"></div></sc-if>
+
+<div style="max-width:1320px; margin:0 auto; padding:0 clamp(16px,3vw,40px); display:grid; grid-template-columns:{{ layoutCols }}; gap:{{ layoutGap }}; transition:grid-template-columns .32s cubic-bezier(.2,.8,.2,1);">
+
+<aside id="case-rail" aria-label="Case study contents" style="position:{{ aPos }}; top:{{ aTop }}; left:0; bottom:{{ aBottom }}; z-index:45; width:{{ aWidth }}; align-self:start; max-height:{{ aMaxH }}; overflow-y:auto; overflow-x:hidden; padding:{{ aPad }}; background:{{ aBg }}; box-shadow:{{ aShadow }}; transform:{{ aTransform }}; visibility:{{ aVis }}; transition:transform .32s cubic-bezier(.2,.8,.2,1), width .32s cubic-bezier(.2,.8,.2,1), visibility .32s; scrollbar-width:none;">
+  <div style="display:flex; align-items:center; justify-content:{{ headJustify }}; gap:8px; padding:0 4px 16px;">
+    <span style="display:{{ labelDisplay }}; padding-left:6px; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#4a4c53;">Contents</span>
+    <button type="button" onClick="{{ collapseRail }}" aria-label="{{ collapseLabel }}" title="{{ collapseLabel }}" style="display:grid; place-items:center; width:32px; height:32px; border:0; border-radius:8px; background:transparent; color:#4a4c53; cursor:pointer;" style-hover="background:#e8eaf2; color:#0f1013;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate({{ chevronRot }}); transition:transform .3s ease;"><path d="m15 18-6-6 6-6"></path></svg></button>
+  </div>
+  <nav style="display:flex; flex-direction:column; gap:{{ groupGap }};">
+    <sc-for list="{{ rail }}" as="g" hint-placeholder-count="5">
+      <div style="display:flex; flex-direction:column; gap:2px;">
+        <span style="display:{{ labelDisplay }}; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:{{ g.pc }}; padding:0 10px 6px;">{{ g.phase }}</span>
+        <span style="display:{{ miniDisplay }}; height:1px; margin:6px 10px; background:rgba(15,16,19,.1);"></span>
+        <sc-for list="{{ g.items }}" as="n" hint-placeholder-count="3">
+          <a href="{{ n.href }}" onClick="{{ n.onClick }}" title="{{ n.label }}" aria-current="{{ n.cur }}" style="display:grid; grid-template-columns:{{ itemCols }}; gap:8px; align-items:center; justify-items:{{ itemJustify }}; padding:7px 10px; border-radius:8px; background:{{ n.bg }}; box-shadow:{{ n.sh }}; color:{{ n.color }}; text-decoration:none; font-size:15px; line-height:1.35; transition:background .2s ease, color .2s ease;" style-hover="color:#0f1013; background:#e8eaf2;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:{{ n.nc }};">{{ n.n }}</span><span style="display:{{ labelDisplay }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ n.label }}</span></a>
+        </sc-for>
+      </div>
+    </sc-for>
+  </nav>
+</aside>
+
+<main style="min-width:0; padding-bottom:64px;">
+
+<section id="overview" data-screen-label="01 Overview" style="padding-top:clamp(108px,15vh,148px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-wrap:wrap; gap:8px 12px; font-family:'JetBrains Mono',monospace; font-size:13px; color:#4a4c53;"><span style="color:#3036e8;">01 · Project overview</span><span>Loan Origination System · Credit review</span></div>
+  <h1 style="margin-top:22px; font-size:clamp(38px,5vw,72px); line-height:1.04; letter-spacing:-0.035em; font-weight:800; max-width:18ch; text-wrap:balance;">Redesigning credit review to <span style="color:#3036e8;">cut loan processing time by 50%</span></h1>
+  <p style="margin-top:24px; max-width:58ch; font-size:20px; line-height:1.6; color:#33353b;">I redesigned the Credit Appraisal Memorandum (CAM), the screen credit managers use to underwrite every education loan. After interviewing 8 credit analysts, I consolidated a fragmented, tab-heavy interface into one decision-first page.</p>
+  <dl style="margin-top:36px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); border-top:1px solid #0f1013;">
+    <div style="padding:16px 16px 16px 0; border-bottom:1px solid rgba(15,16,19,.1);"><dt style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Role</dt><dd style="margin-top:6px; font-size:16px;">Product &amp; Design — PRD, research, IA, UI, handoff</dd></div>
+    <div style="padding:16px 16px 16px 0; border-bottom:1px solid rgba(15,16,19,.1);"><dt style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Team</dt><dd style="margin-top:6px; font-size:16px;">PM, LOS frontend engineers, credit team</dd></div>
+    <div style="padding:16px 16px 16px 0; border-bottom:1px solid rgba(15,16,19,.1);"><dt style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Scope</dt><dd style="margin-top:6px; font-size:16px;">CAM module, web LOS</dd></div>
+  </dl>
+  <div style="margin-top:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px;">
+    <div style="padding:20px; border-radius:16px; background:#0f1013; color:#f4f5f9; display:flex; flex-direction:column; gap:6px;"><span style="font-size:40px; line-height:1; letter-spacing:-0.04em; font-weight:800; color:#b3b8ff;"><span data-count="50" data-prefix="−" data-suffix="%">−50%</span></span><span style="font-size:15px; color:#b4b6bd;">processing time, 50 → 25 min</span></div>
+    <div style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:6px;"><span style="font-size:40px; line-height:1; letter-spacing:-0.04em; font-weight:800; color:#1a9e5c;">3–5</span><span style="font-size:15px; color:#4a4c53;">section switches, from 15+</span></div>
+    <div style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:6px;"><span style="font-size:40px; line-height:1; letter-spacing:-0.04em; font-weight:800; color:#d97706;"><span data-count="20" data-prefix="+">+20</span></span><span style="font-size:15px; color:#4a4c53;">points credit-team NPS</span></div>
+  </div>
+  <div style="margin-top:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); border-radius:16px; overflow:hidden; border:1px solid rgba(15,16,19,.08); background:#ffffff;">
+    <div style="padding:22px; display:flex; flex-direction:column; gap:8px; border-right:1px solid rgba(15,16,19,.08);"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#c2292e;">Problem</span><span style="font-size:16px; line-height:1.55;">A case took 50+ minutes across tabs, Excel and Google Chat.</span></div>
+    <div style="padding:22px; display:flex; flex-direction:column; gap:8px; border-right:1px solid rgba(15,16,19,.08);"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#4a4c53;">Approach</span><span style="font-size:16px; line-height:1.55;">8 analyst interviews → one page in evaluation order, scores inline, applicants side by side.</span></div>
+    <div style="padding:22px; display:flex; flex-direction:column; gap:8px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Outcome</span><span style="font-size:16px; line-height:1.55;">Half the processing time and a +20 point NPS lift for the credit team.</span></div>
+  </div>
+  <figure style="margin-top:20px; border-radius:20px; overflow:hidden; background:#0f1013; padding:clamp(12px,2.4vw,28px) clamp(12px,2.4vw,28px) 0;">
+    <div style="border-radius:10px 10px 0 0; overflow:hidden; aspect-ratio:16/7; background:#ffffff;"><img src="assets/los/cam/cam-new.png" alt="New CAM: applicant snapshot, actions and credit assessment summary" style="display:block; width:100%; height:auto;"></div>
+  </figure>
+</section>
+
+<section id="problem" data-screen-label="02 Problem" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">02</span>Problem statement</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Every answer lived <span style=" color:#3036e8;">somewhere else.</span></h2>
+    <p style="max-width:62ch; font-size:18px; color:#33353b;">To underwrite one case, a credit manager verifies the applicant, runs a Personal Discussion (PD), checks bureau and banking, configures the loan and recommends it to a credit checker. In the old LOS each step sat behind its own tab, or outside the system in Excel and Google Chat. A single case took over 50 minutes.</p>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">Analysts weren’t slow; the CAM made them search. Every review step lived in a different place.</span></div>
+  </div>
+  <div style="margin-top:32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:16px;">
+    <div style="padding:clamp(20px,2.6vw,28px); border-radius:20px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:18px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+        <span style="font-size:16px; font-weight:500;">Trace one review</span>
+        <div role="group" aria-label="Choose interface" style="display:flex; gap:2px; padding:3px; border-radius:10px; background:#e8eaf2;">
+          <sc-for list="{{ pathTabs }}" as="p" hint-placeholder-count="2">
+            <button type="button" aria-pressed="{{ p.sel }}" onClick="{{ p.onClick }}" style="height:32px; padding:0 14px; border:0; border-radius:8px; background:{{ p.bg }}; box-shadow:{{ p.sh }}; color:{{ p.color }}; font:inherit; font-size:15px; font-weight:500; cursor:pointer;">{{ p.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:flex; align-items:baseline; gap:12px;"><span style="font-size:64px; line-height:.9; letter-spacing:-0.06em; font-weight:500; font-variant-numeric:tabular-nums; color:{{ hopColor }};">{{ hopCount }}</span><span style="font-size:16px; color:#4a4c53;">{{ hopLabel }}</span></div>
+      <ol style="display:flex; flex-wrap:wrap; gap:6px; min-height:120px; align-content:flex-start;">
+        <sc-for list="{{ hops }}" as="h" hint-placeholder-count="16">
+          <li style="display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:7px; font-size:13px; background:{{ h.bg }}; color:{{ h.color }}; box-shadow:{{ h.sh }}; transition:background .25s ease, color .25s ease;">{{ h.label }}</li>
+        </sc-for>
+      </ol>
+      <button type="button" onClick="{{ replay }}" style="align-self:flex-start; display:inline-flex; align-items:center; gap:8px; height:38px; padding:0 14px; border:0; border-radius:999px; background:#0f1013; color:#f4f5f9; font:inherit; font-size:15px; font-weight:500; cursor:pointer;" style-hover="background:#3036e8;">Replay path</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <div style="padding:20px; border-radius:16px; background:#fdecec; display:flex; flex-direction:column; gap:4px;"><span style="font-size:16px; font-weight:600; color:#a3262a;">Fragmented information</span><span style="font-size:16px; color:#7a1d20;">Tabs, Excel, MIS, ScoreMe and Google Chat — 15+ switches per case.</span></div>
+      <div style="padding:20px; border-radius:16px; background:#fdecec; display:flex; flex-direction:column; gap:4px;"><span style="font-size:16px; font-weight:600; color:#a3262a;">Cognitive overload</span><span style="font-size:16px; color:#7a1d20;">Analysts held applicant details in memory to compare them.</span></div>
+      <div style="padding:20px; border-radius:16px; background:#fdecec; display:flex; flex-direction:column; gap:4px;"><span style="font-size:16px; font-weight:600; color:#a3262a;">Disconnected scoring</span><span style="font-size:16px; color:#7a1d20;">Scores sat in a separate card, away from the data they judged.</span></div>
+      <div style="padding:20px; border-radius:16px; background:#eceefe; display:flex; flex-direction:column; gap:4px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#2026b5;">Opportunity</span><span style="font-size:16px; color:#0f1013;">Make the CAM the single source of truth, arranged in the order a case is judged.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="goals" data-screen-label="03 Goals" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">03</span>Business goals</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Faster sanctions, <span style=" color:#3036e8;">zero side tools.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">One target guided every decision: cut time-to-sanction without adding new tools.</span></div>
+  </div>
+  <div style="margin-top:32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px;">
+    <div style="display:flex; flex-direction:column; gap:12px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Business objectives</span>
+      <ul style="display:flex; flex-direction:column; border-top:1px solid rgba(15,16,19,.12);">
+        <li style="padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;">Cut average time-to-sanction</li>
+        <li style="padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;">Remove dependency on the Excel CAM</li>
+        <li style="padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;">Log every decision and handoff in-system</li>
+      </ul></div>
+    <div style="display:flex; flex-direction:column; gap:12px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">User needs</span>
+      <ul style="display:flex; flex-direction:column; border-top:1px solid rgba(15,16,19,.12);">
+        <li style="padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;">See every applicant in one view</li>
+        <li style="padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;">Scores next to the data behind them</li>
+        <li style="padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;">Fewer clicks, less back-and-forth</li>
+      </ul></div>
+    <div style="display:flex; flex-direction:column; gap:12px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Success metrics (targets)</span>
+      <ul style="display:flex; flex-direction:column; border-top:1px solid rgba(15,16,19,.12);">
+        <li style="display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;"><span>Time per case</span><span style="font-family:'JetBrains Mono',monospace; font-size:15px; color:#3036e8;">50 → 25 min</span></li>
+        <li style="display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;"><span>Section switches</span><span style="font-family:'JetBrains Mono',monospace; font-size:15px; color:#3036e8;">15+ → 3–5</span></li>
+        <li style="display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid rgba(15,16,19,.08); font-size:16px;"><span>CM satisfaction</span><span style="font-family:'JetBrains Mono',monospace; font-size:15px; color:#3036e8;">NPS +20</span></li>
+      </ul></div>
+  </div>
+</section>
+
+<div aria-hidden="false" style="margin-top:clamp(96px,14vh,140px); padding:clamp(28px,4vw,44px); border-radius:20px; background:#0f1013; color:#f4f5f9; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 40px;"><div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#dfe1ff;">Part 02 · Research</span><span style="font-size:clamp(24px,2.8vw,36px); line-height:1.15; letter-spacing:-0.025em; font-weight:500; max-width:26ch;">How do credit analysts actually review a case?</span></div><span style="font-weight:800; font-size:clamp(56px,7vw,96px); line-height:.8; color:rgba(255,255,255,.28);">02</span></div>
+
+<section id="research" data-screen-label="04 Research" style="padding-top:clamp(56px,8vh,80px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">04</span>User research</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Listening beside <span style=" color:#3036e8;">live cases.</span></h2>
+    <p style="max-width:62ch; font-size:18px; color:#33353b;">I interviewed 8 people on the credit team — credit managers and the document verifiers who hand cases to them — using a structured questionnaire, and timed a sample case end to end.</p>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">Credit managers rebuild the case in Excel, compare applicants from memory and explain decisions in chat.</span></div>
+  </div>
+  <div style="margin-top:32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:12px;">
+    <div style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:8px;"><span style="font-size:32px; font-weight:500; letter-spacing:-0.04em;">8</span><span style="font-size:16px; font-weight:500;">Contextual interviews</span><span style="font-size:15px; color:#4a4c53;">Credit managers and document verifiers, at their desks.</span></div>
+    <div style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:8px;"><span style="font-size:32px; font-weight:500; letter-spacing:-0.04em;">25+</span><span style="font-size:16px; font-weight:500;">Survey questions</span><span style="font-size:15px; color:#4a4c53;">Queue, verification, PD, product configuration, handoff.</span></div>
+    <div style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:8px;"><span style="font-size:32px; font-weight:500; letter-spacing:-0.04em;">50+</span><span style="font-size:16px; font-weight:500;">Minutes per case, timed</span><span style="font-size:15px; color:#4a4c53;">Observed where time went, activity by activity.</span></div>
+  </div>
+  <div style="margin-top:28px; display:flex; flex-direction:column; gap:10px;">
+    <span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Where one sample case’s time went</span>
+    <sc-for list="{{ ledger }}" as="l" hint-placeholder-count="5">
+      <div style="display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) 80px; gap:12px; align-items:center; font-size:16px;">
+        <span>{{ l.label }}</span>
+        <span style="position:relative; height:8px; border-radius:4px; background:#e8eaf2;"><span data-bar="" style="position:absolute; top:0; bottom:0; left:{{ l.left }}; width:{{ l.width }}; transform-origin:left; border-radius:4px; background:#0f1013;"></span></span>
+        <span style="font-family:'JetBrains Mono',monospace; font-size:13px; color:#4a4c53; text-align:right;">{{ l.val }}</span>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top:28px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px;">
+    <div style="padding:20px; border-left:2px solid #3036e8; display:flex; flex-direction:column; gap:6px;"><span style="font-size:16px; font-weight:600;">Excel is the real CAM</span><span style="font-size:16px; color:#4a4c53;">Every credit manager kept a parallel spreadsheet for calculations and PD notes.</span></div>
+    <div style="padding:20px; border-left:2px solid #3036e8; display:flex; flex-direction:column; gap:6px;"><span style="font-size:16px; font-weight:600;">Comparison happens in memory</span><span style="font-size:16px; color:#4a4c53;">Addresses, incomes and liabilities across applicants were cross-checked by recall.</span></div>
+    <div style="padding:20px; border-left:2px solid #3036e8; display:flex; flex-direction:column; gap:6px;"><span style="font-size:16px; font-weight:600;">Handoffs live in chat</span><span style="font-size:16px; color:#4a4c53;">Reasons to recommend or reject travelled to the checker over Google Chat.</span></div>
+  </div>
+</section>
+
+<section id="persona" data-screen-label="05 Persona" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">05</span>User persona</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Who decides <span style=" color:#3036e8;">on a loan.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">Design for the Credit Manager first; give the Credit Checker the same view plus the CM’s reasoning.</span></div>
+  </div>
+  <div style="margin-top:32px; border-radius:20px; overflow:hidden; background:#ffffff; border:1px solid rgba(15,16,19,.08);">
+    <div style="padding:clamp(20px,3vw,32px); background:#0f1013; color:#f4f5f9; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:16px;">
+      <div style="display:flex; align-items:center; gap:16px;"><span style="flex:none; width:56px; height:56px; border-radius:50%; background:#3036e8; color:#ffffff; display:grid; place-items:center; font-weight:800; font-size:18px;">CM</span><div style="display:flex; flex-direction:column; gap:6px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#b3b8ff;">Primary · Credit Manager (CM)</span><span style="font-size:clamp(22px,2.4vw,30px); font-weight:700; letter-spacing:-0.02em;">The primary underwriter</span></div></div>
+      <blockquote style="max-width:40ch; font-weight:500; font-size:21px; line-height:1.35; color:#e7e7ea;">“It takes 30 minutes to sanction a case: too many clicks, too much back-and-forth.”</blockquote>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));">
+      <div style="padding:24px; border-right:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#2026b5;">Goals</span><ul style="display:flex; flex-direction:column; gap:8px; font-size:16px;"><li>Sanction good cases quickly</li><li>Recommend with confidence</li><li>Clear PD and decision buckets daily</li></ul></div>
+      <div style="padding:24px; border-right:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#2026b5;">Behaviours</span><ul style="display:flex; flex-direction:column; gap:8px; font-size:16px;"><li>Starts in team view: PD review pending, CM decision pending</li><li>Checks academics, gaps, bureau and FOIR first</li><li>Runs PD calls with the student and co-borrowers</li></ul></div>
+      <div style="padding:24px; border-right:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#a3262a;">Frustrations</span><ul style="display:flex; flex-direction:column; gap:8px; font-size:16px;"><li>Re-entering data in the Excel CAM</li><li>Forgetting what was said in a PD days later</li><li>Deviation rules that aren’t explained</li></ul></div>
+      <div style="padding:24px; display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Tools in a day</span><div style="display:flex; flex-wrap:wrap; gap:6px;"><span style="padding:4px 10px; border-radius:999px; background:#eceefe; color:#2026b5; font-size:13px;">LOS</span><span style="padding:4px 10px; border-radius:999px; background:#fdecec; color:#a3262a; font-size:13px;">Excel CAM</span><span style="padding:4px 10px; border-radius:999px; background:#fdecec; color:#a3262a; font-size:13px;">Google Sheets</span><span style="padding:4px 10px; border-radius:999px; background:#fdecec; color:#a3262a; font-size:13px;">Google Chat</span><span style="padding:4px 10px; border-radius:999px; background:#fdecec; color:#a3262a; font-size:13px;">MIS</span><span style="padding:4px 10px; border-radius:999px; background:#fdecec; color:#a3262a; font-size:13px;">ScoreMe</span><span style="padding:4px 10px; border-radius:999px; background:#fdecec; color:#a3262a; font-size:13px;">Drive</span></div></div>
+    </div>
+  </div>
+  <div style="margin-top:12px; padding:20px 24px; border-radius:16px; border:1px solid rgba(15,16,19,.1); display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:12px 32px; align-items:baseline;">
+    <span style="display:flex; flex-direction:column; gap:2px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Secondary · Credit Checker (CC)</span><span style="font-size:18px; font-weight:500;">The final approver</span></span>
+    <span style="font-size:16px; color:#33353b;">Reviews the CM’s recommendation and makes the sanction or reject call. Needs the same overview of the case, plus the CM’s reasoning.</span>
+  </div>
+</section>
+
+<section id="insights" data-screen-label="06 Insights" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">06</span>Research insights</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Five clusters <span style=" color:#3036e8;">from the interview notes.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">Three P1 clusters — work leaving the LOS, memory doing the joining, manual comparison — set the MVP.</span></div>
+  </div>
+  <div style="margin-top:32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px;">
+    <sc-for list="{{ affinity }}" as="a" hint-placeholder-count="5">
+      <div style="padding:16px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 2px 4px;"><span style="font-size:16px; font-weight:600;">{{ a.title }}</span><span style="font-family:'JetBrains Mono',monospace; font-size:12px; padding:2px 7px; border-radius:999px; background:{{ a.pBg }}; color:{{ a.pColor }};">{{ a.p }}</span></div>
+        <sc-for list="{{ a.notes }}" as="t" hint-placeholder-count="3">
+          <span style="padding:10px 12px; border-radius:8px; background:{{ a.sticky }}; box-shadow:0 1px 2px rgba(15,16,19,.1), 0 4px 10px -6px rgba(15,16,19,.2); transform:rotate({{ a.tilt }}); font-size:15px; line-height:1.45; color:#33353b;">{{ t }}</span>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+  <div style="margin-top:40px; display:flex; flex-direction:column; gap:12px;">
+    <span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Jobs to be done</span>
+    <sc-for list="{{ jtbd }}" as="j" hint-placeholder-count="3">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:4px 20px; padding:18px 20px; border-radius:14px; background:#ffffff; border:1px solid rgba(15,16,19,.08); font-size:16px;">
+        <span><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#4a4c53;">When </span>{{ j.when }}</span>
+        <span><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#4a4c53;">I want </span>{{ j.want }}</span>
+        <span><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#3036e8;">so I can </span>{{ j.so }}</span>
+      </div>
+    </sc-for>
+  </div>
+</section>
+
+<section id="journey" data-screen-label="07 Journey" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">07</span>User journey map</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">One case, <span style=" color:#3036e8;">five stages of friction.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">The most friction sits in reviewing the CAM and running the PD, so that’s where the redesign starts.</span></div>
+  </div>
+  <div style="margin-top:32px; overflow-x:auto; padding-bottom:8px;">
+    <div style="min-width:860px; display:grid; grid-template-columns:110px repeat(5,minmax(0,1fr)); gap:6px; font-size:15px; line-height:1.45;">
+      <span></span>
+      <sc-for list="{{ journey }}" as="s" hint-placeholder-count="5"><span style="padding:12px; border-radius:10px; background:#0f1013; color:#f4f5f9; font-weight:500; font-size:16px; display:flex; flex-direction:column; gap:2px;"><span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:#b3b8ff;">{{ s.n }}</span>{{ s.stage }}</span></sc-for>
+      <span style="padding:12px 0; font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#4a4c53;">Actions</span>
+      <sc-for list="{{ journey }}" as="s" hint-placeholder-count="5"><span style="padding:12px; border-radius:10px; background:#ffffff; border:1px solid rgba(15,16,19,.07);">{{ s.action }}</span></sc-for>
+      <span style="padding:12px 0; font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#4a4c53;">Emotion</span>
+      <sc-for list="{{ journey }}" as="s" hint-placeholder-count="5"><span style="padding:12px; border-radius:10px; background:{{ s.eBg }}; color:{{ s.eColor }}; font-weight:500; display:flex; align-items:center; gap:8px;"><span style="width:8px; height:8px; border-radius:50%; background:{{ s.eColor }};"></span>{{ s.emotion }}</span></sc-for>
+      <span style="padding:12px 0; font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#4a4c53;">Friction</span>
+      <sc-for list="{{ journey }}" as="s" hint-placeholder-count="5"><span style="padding:12px; border-radius:10px; background:#ffffff; border:1px solid rgba(15,16,19,.07); color:#33353b;">{{ s.friction }}</span></sc-for>
+      <span style="padding:12px 0; font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#2026b5;">Opportunity</span>
+      <sc-for list="{{ journey }}" as="s" hint-placeholder-count="5"><span style="padding:12px; border-radius:10px; background:#eceefe; color:#0f1013;">{{ s.opp }}</span></sc-for>
+    </div>
+  </div>
+</section>
+
+<div aria-hidden="false" style="margin-top:clamp(96px,14vh,140px); padding:clamp(28px,4vw,44px); border-radius:20px; background:#0f1013; color:#f4f5f9; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 40px;"><div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#dfe1ff;">Part 03 · Define</span><span style="font-size:clamp(24px,2.8vw,36px); line-height:1.15; letter-spacing:-0.025em; font-weight:500; max-width:26ch;">What is the real problem worth solving?</span></div><span style="font-weight:800; font-size:clamp(56px,7vw,96px); line-height:.8; color:rgba(255,255,255,.28);">03</span></div>
+
+<section id="framing" data-screen-label="08 Framing" style="padding-top:clamp(56px,8vh,80px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">08</span>Problem framing</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">The screen was organised <span style=" color:#3036e8;">by data source.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">The problem wasn’t missing data. The page followed where the data came from, not how a case is judged.</span></div>
+  </div>
+  <div style="margin-top:28px; padding:clamp(20px,3vw,32px); border-radius:20px; background:#0f1013; color:#f4f5f9; display:flex; flex-direction:column; gap:10px;">
+    <span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#b3b8ff;">Root cause</span>
+    <p style="font-size:clamp(19px,2vw,24px); line-height:1.4; letter-spacing:-0.01em; max-width:52ch;">Tabs mirrored where data came from — academics, each applicant, each score — not the order an analyst judges a case. The system stored everything but didn’t sequence it, so people bridged the gaps with Excel, chat and memory.</p>
+  </div>
+  <div style="margin-top:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px;">
+    <sc-for list="{{ hmw }}" as="q" hint-placeholder-count="4">
+      <div style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#3036e8;">How might we…</span><span style="font-size:16px; line-height:1.45;">{{ q.q }}</span><span style="margin-top:auto; align-self:flex-start; font-family:'JetBrains Mono',monospace; font-size:12px; padding:2px 8px; border-radius:999px; background:{{ q.bg }}; color:{{ q.color }};">{{ q.p }}</span></div>
+    </sc-for>
+  </div>
+  <div style="margin-top:20px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px;">
+    <div style="padding:18px 20px; border-radius:14px; border:1px solid rgba(15,16,19,.1); display:flex; flex-direction:column; gap:8px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#2026b5;">Now — P1</span><span style="font-size:16px;">Fragmentation, applicant comparison, inline scores</span></div>
+    <div style="padding:18px 20px; border-radius:14px; border:1px solid rgba(15,16,19,.1); display:flex; flex-direction:column; gap:8px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#2026b5;">Now — P2</span><span style="font-size:16px;">Deviation clarity, in-system notes and decisions</span></div>
+    <div style="padding:18px 20px; border-radius:14px; border:1px solid rgba(15,16,19,.1); display:flex; flex-direction:column; gap:8px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#4a4c53;">Out of scope</span><span style="font-size:16px;">Page load speed and case-tracking logs, passed to the platform team</span></div>
+  </div>
+</section>
+
+<div aria-hidden="false" style="margin-top:clamp(96px,14vh,140px); padding:clamp(28px,4vw,44px); border-radius:20px; background:#0f1013; color:#f4f5f9; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 40px;"><div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#dfe1ff;">Part 04 · Design</span><span style="font-size:clamp(24px,2.8vw,36px); line-height:1.15; letter-spacing:-0.025em; font-weight:500; max-width:26ch;">What should the new CAM be, and what ships first?</span></div><span style="font-weight:800; font-size:clamp(56px,7vw,96px); line-height:.8; color:rgba(255,255,255,.28);">04</span></div>
+
+<section id="ideation" data-screen-label="09 Ideation" style="padding-top:clamp(56px,8vh,80px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">09</span>Ideation &amp; MVP</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Three directions, <span style=" color:#3036e8;">one shipped.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">A single scrollable memo won over re-ordered tabs and a dashboard because it keeps evidence beside the score.</span></div>
+  </div>
+  <div style="margin-top:28px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px;">
+    <div style="padding:22px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#4a4c53;">A · Not chosen</span><span style="font-size:18px; font-weight:500;">Re-order the tabs</span><span style="font-size:16px; color:#4a4c53;">Cheap to build, but comparing applicants still means switching views.</span></div>
+    <div style="padding:22px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#4a4c53;">B · Partly kept</span><span style="font-size:18px; font-weight:500;">Summary dashboard + drill-down</span><span style="font-size:16px; color:#4a4c53;">Fast overview, but evidence moves one click away from each score. The summary survived as the page header.</span></div>
+    <div style="padding:22px; border-radius:16px; background:#0f1013; color:#f4f5f9; display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#b3b8ff;">C · Chosen</span><span style="font-size:18px; font-weight:500;">One scrollable memo, quick-jump</span><span style="font-size:16px; color:#c9cbd1;">Evaluation order, scores beside data, applicants as columns, collapsible sections.</span></div>
+  </div>
+  <div style="margin-top:32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px;">
+    <div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#2026b5;">Must have · MVP</span><ul style="display:flex; flex-direction:column; gap:6px; font-size:16px;"><li style="padding:10px 12px; border-radius:10px; background:#eceefe;">Single scrollable CAM page</li><li style="padding:10px 12px; border-radius:10px; background:#eceefe;">Sticky quick-jump bar</li><li style="padding:10px 12px; border-radius:10px; background:#eceefe;">Inline score badges</li><li style="padding:10px 12px; border-radius:10px; background:#eceefe;">Side-by-side applicants</li><li style="padding:10px 12px; border-radius:10px; background:#eceefe;">Deviations: category, severity, manual add</li></ul></div>
+    <div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#33353b;">Should have</span><ul style="display:flex; flex-direction:column; gap:6px; font-size:16px;"><li style="padding:10px 12px; border-radius:10px; background:#ffffff; border:1px solid rgba(15,16,19,.08);">Income-source selection with live totals</li><li style="padding:10px 12px; border-radius:10px; background:#ffffff; border:1px solid rgba(15,16,19,.08);">Repayment product cards: EMI, interest-only, hybrid</li><li style="padding:10px 12px; border-radius:10px; background:#ffffff; border:1px solid rgba(15,16,19,.08);">“Repayment &amp; Tranche” beside CAM in main nav</li></ul></div>
+    <div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Later</span><ul style="display:flex; flex-direction:column; gap:6px; font-size:16px; color:#4a4c53;"><li style="padding:10px 12px; border-radius:10px; border:1px dashed rgba(15,16,19,.2);">PD capture in the LOS</li><li style="padding:10px 12px; border-radius:10px; border:1px dashed rgba(15,16,19,.2);">Insurance calculation</li><li style="padding:10px 12px; border-radius:10px; border:1px dashed rgba(15,16,19,.2);">Auto disbursement</li><li style="padding:10px 12px; border-radius:10px; border:1px dashed rgba(15,16,19,.2);">CKYC details after search</li></ul></div>
+  </div>
+</section>
+
+<section id="ia" data-screen-label="10 Flow &amp; IA" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">10</span>User flow &amp; IA</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">From nested tabs <span style=" color:#3036e8;">to one spine.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">7 sections and 18 sub-tabs became one page in evaluation order, with a sticky bar to jump between sections.</span></div>
+  </div>
+  <div style="margin-top:28px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px;">
+    <div style="padding:22px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:12px;">
+      <span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#a3262a;">Before · 7 sections, 18 sub-tabs</span>
+      <sc-for list="{{ iaOld }}" as="r" hint-placeholder-count="7">
+        <div style="display:flex; flex-direction:column; gap:6px; padding-bottom:10px; border-bottom:1px solid rgba(15,16,19,.06);"><span style="font-size:16px; font-weight:500;">{{ r.s }}</span><span style="display:flex; flex-wrap:wrap; gap:4px;"><sc-for list="{{ r.tabs }}" as="t" hint-placeholder-count="2"><span style="padding:2px 8px; border-radius:6px; background:#fdecec; color:#a3262a; font-size:12px;">{{ t }}</span></sc-for></span></div>
+      </sc-for>
+    </div>
+    <div style="padding:22px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:12px;">
+      <span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#2026b5;">After · one page, evaluation order</span>
+      <div style="padding:12px; border-radius:10px; background:#0f1013; color:#f4f5f9; font-size:15px;">Summary · applicant snapshot, actions, scorecards</div>
+      <div style="padding:8px 12px; border-radius:10px; background:#eceefe; color:#2026b5; font-family:'JetBrains Mono',monospace; font-size:12px;">Sticky quick-jump bar</div>
+      <ol style="display:flex; flex-direction:column; gap:4px; padding-left:14px; border-left:2px solid #3036e8;">
+        <sc-for list="{{ iaNew }}" as="r" hint-placeholder-count="8"><li style="display:flex; gap:10px; align-items:baseline; font-size:16px; padding:4px 0;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#3036e8;">{{ r.n }}</span>{{ r.s }}</li></sc-for>
+      </ol>
+      <div style="padding:8px 12px; border-radius:10px; border:1px dashed rgba(48,54,232,.35); font-size:15px; color:#2026b5;">Main nav: Repayment &amp; Tranche moves beside CAM</div>
+    </div>
+  </div>
+  <div style="margin-top:28px; display:flex; flex-direction:column; gap:14px;">
+    <span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Task flow · underwrite a positive case</span>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;"><span style="width:56px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#a3262a;">Before</span><sc-for list="{{ flowOld }}" as="f" hint-placeholder-count="9"><span style="display:inline-flex; align-items:center; gap:6px;"><span style="padding:6px 10px; border-radius:8px; background:{{ f.bg }}; color:{{ f.color }}; font-size:13px;">{{ f.t }}</span><span style="color:#4a4c53; font-size:13px;">{{ f.arrow }}</span></span></sc-for></div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;"><span style="width:56px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#2026b5;">After</span><sc-for list="{{ flowNew }}" as="f" hint-placeholder-count="5"><span style="display:inline-flex; align-items:center; gap:6px;"><span style="padding:6px 10px; border-radius:8px; background:#eceefe; color:#2026b5; font-size:13px;">{{ f.t }}</span><span style="color:#4a4c53; font-size:13px;">{{ f.arrow }}</span></span></sc-for></div>
+    </div>
+    <span style="font-size:15px; color:#4a4c53;">Red steps happen outside the LOS.</span>
+  </div>
+</section>
+
+<section id="ui" data-screen-label="11 UI Design" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">11</span>UI design</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Same question, <span style=" color:#3036e8;">two screens.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">Each screen change answers a question analysts ask while reviewing a case.</span></div>
+  </div>
+  <div role="group" aria-label="Questions" style="margin-top:24px; display:flex; flex-wrap:wrap; gap:6px;">
+    <sc-for list="{{ cmpTabs }}" as="c" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{ c.sel }}" onClick="{{ c.onClick }}" style="height:40px; padding:0 16px; border:0; border-radius:999px; background:{{ c.bg }}; color:{{ c.color }}; box-shadow:{{ c.sh }}; font:inherit; font-size:16px; cursor:pointer;">{{ c.label }}</button>
+    </sc-for>
+  </div>
+  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:16px; margin-top:16px;">
+    <figure style="display:flex; flex-direction:column; gap:12px;">
+      <div style="border-radius:14px; overflow:hidden; background:#ffffff; box-shadow:0 0 0 1px rgba(15,16,19,.1);"><div style="display:flex; justify-content:space-between; gap:8px; padding:10px 14px; border-bottom:1px solid rgba(15,16,19,.07); font-family:'JetBrains Mono',monospace; font-size:12px; color:#a3262a;"><span>Old CAM</span><span>{{ cmpOldTag }}</span></div><div data-sv="before" style="aspect-ratio:4/3; overflow-y:auto; overflow-x:hidden; scrollbar-width:thin;"><img src="assets/los/cam/cam-old.png" alt="Old CAM" style="display:block; width:100%; height:auto;"></div></div>
+      <figcaption style="font-size:16px; color:#4a4c53;">{{ cmpBefore }}</figcaption>
+    </figure>
+    <figure style="display:flex; flex-direction:column; gap:12px;">
+      <div style="border-radius:14px; overflow:hidden; background:#ffffff; box-shadow:0 0 0 1px rgba(15,16,19,.1), 0 30px 60px -36px rgba(48,54,232,.35);"><div style="display:flex; justify-content:space-between; gap:8px; padding:10px 14px; border-bottom:1px solid rgba(15,16,19,.07); font-family:'JetBrains Mono',monospace; font-size:12px; color:#2026b5;"><span>New CAM</span><span>{{ cmpNewTag }}</span></div><div data-sv="after" style="aspect-ratio:4/3; overflow-y:auto; overflow-x:hidden; scrollbar-width:thin;"><img src="assets/los/cam/cam-new.png" alt="New CAM" style="display:block; width:100%; height:auto;"></div></div>
+      <figcaption style="font-size:16px; color:#33353b;">{{ cmpAfter }}</figcaption>
+    </figure>
+  </div>
+  <div style="margin-top:28px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px;">
+    <div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Components</span><ul style="display:flex; flex-direction:column; border-top:1px solid rgba(15,16,19,.12); font-size:16px;"><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Score badge — value + score, one notation everywhere</li><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Section header — collapse / expand toggle</li><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Comparison table — one column per applicant</li><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Product card — EMI, interest-only, hybrid</li><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Deviation row — category, severity, stage</li></ul></div>
+    <div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Interactions</span><ul style="display:flex; flex-direction:column; border-top:1px solid rgba(15,16,19,.12); font-size:16px;"><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Quick-jump scrolls to a section and highlights it</li><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Income checkboxes recalculate totals live</li><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Manual deviation added inline with a comment</li><li style="padding:10px 0; border-bottom:1px solid rgba(15,16,19,.08);">Back to top from any section</li></ul></div>
+  </div>
+</section>
+
+<div aria-hidden="false" style="margin-top:clamp(96px,14vh,140px); padding:clamp(28px,4vw,44px); border-radius:20px; background:#0f1013; color:#f4f5f9; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 40px;"><div style="display:flex; flex-direction:column; gap:10px;"><span style="font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#dfe1ff;">Part 05 · Deliver</span><span style="font-size:clamp(24px,2.8vw,36px); line-height:1.15; letter-spacing:-0.025em; font-weight:500; max-width:26ch;">What shipped, how it performed, what I learned.</span></div><span style="font-weight:800; font-size:clamp(56px,7vw,96px); line-height:.8; color:rgba(255,255,255,.28);">05</span></div>
+
+<section id="solution" data-screen-label="12 Final solution" style="padding-top:clamp(56px,8vh,80px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">12</span>Final solution</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Read the case <span style=" color:#3036e8;">the way an analyst does.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">The final CAM reads top to bottom in the order an analyst judges a case.</span></div>
+  </div>
+  <div style="margin-top:28px; display:grid; grid-template-columns:{{ flowCols }}; gap:clamp(16px,2.4vw,32px); align-items:start; padding:clamp(12px,2vw,24px); border-radius:20px; background:#ffffff; border:1px solid rgba(15,16,19,.08);">
+    <ol style="display:flex; flex-direction:column; gap:2px; min-width:0;">
+      <sc-for list="{{ steps }}" as="x" hint-placeholder-count="7">
+        <li><button type="button" aria-pressed="{{ x.sel }}" onClick="{{ x.onClick }}" style="display:grid; grid-template-columns:28px minmax(0,1fr); gap:4px 10px; width:100%; text-align:left; padding:10px 12px; border:0; border-radius:12px; background:{{ x.bg }}; font:inherit; color:inherit; cursor:pointer;" style-hover="background:#eef0f7;">
+          <span style="font-family:'JetBrains Mono',monospace; font-size:12px; padding-top:3px; color:{{ x.nc }};">{{ x.n }}</span>
+          <span style="font-size:16px; font-weight:500; color:{{ x.tc }};">{{ x.t }}</span>
+          <sc-if value="{{ x.on }}" hint-placeholder-val="{{ false }}"><span style="grid-column:2; font-size:15px; line-height:1.5; color:#4a4c53;">{{ x.dd }}</span></sc-if>
+        </button></li>
+      </sc-for>
+    </ol>
+    <div style="min-width:0; border-radius:12px; overflow:hidden; box-shadow:0 0 0 1px rgba(15,16,19,.08);">
+      <div style="display:flex; justify-content:space-between; gap:12px; padding:9px 14px; border-bottom:1px solid rgba(15,16,19,.07); background:#fafbfd; font-family:'JetBrains Mono',monospace; font-size:12px; color:#4a4c53;"><span>los / cam / {{ curSlug }}</span><span style="color:#3036e8;">{{ curN }}/07</span></div>
+      <div data-sv="view" style="aspect-ratio:16/11; overflow-y:auto; overflow-x:hidden; scrollbar-width:thin;"><img src="assets/los/cam/cam-new.png" alt="The new CAM, full page" style="display:block; width:100%; height:auto;"></div>
+    </div>
+  </div>
+  <div style="margin-top:28px; display:flex; flex-direction:column; border-top:1px solid rgba(15,16,19,.12);">
+    <span style="padding:12px 0; font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#4a4c53;">Key design decisions</span>
+    <div style="display:grid; grid-template-columns:{{ rowCols }}; gap:6px 24px; padding:16px 0; border-top:1px solid rgba(15,16,19,.08);"><span style="font-size:16px; font-weight:500;">Scores inline, not in a card</span><span style="font-size:16px; color:#4a4c53;">Analysts judge a score by the value behind it; putting them together removed a lookup per field.</span></div>
+    <div style="display:grid; grid-template-columns:{{ rowCols }}; gap:6px 24px; padding:16px 0; border-top:1px solid rgba(15,16,19,.08);"><span style="font-size:16px; font-weight:500;">Applicants as columns</span><span style="font-size:16px; color:#4a4c53;">Age gap, address, income and liabilities compare across one row instead of five tabs.</span></div>
+    <div style="display:grid; grid-template-columns:{{ rowCols }}; gap:6px 24px; padding:16px 0; border-top:1px solid rgba(15,16,19,.08);"><span style="font-size:16px; font-weight:500;">Scroll with quick-jump, not tabs</span><span style="font-size:16px; color:#4a4c53;">A single page keeps context; the sticky bar keeps it fast. This drove switches down to 3–5.</span></div>
+    <div style="display:grid; grid-template-columns:{{ rowCols }}; gap:6px 24px; padding:16px 0; border-top:1px solid rgba(15,16,19,.08); border-bottom:1px solid rgba(15,16,19,.08);"><span style="font-size:16px; font-weight:500;">Deviations with severity</span><span style="font-size:16px; color:#4a4c53;">Category and high/medium/low let the checker see what matters; manual additions stay on record.</span></div>
+  </div>
+</section>
+
+<section id="metrics" data-screen-label="13 Metrics" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="border-radius:28px; background:#11143d; color:#f4f5f9; padding:clamp(28px,5vw,56px); position:relative; overflow:hidden;">
+    
+    <div style="position:relative; display:flex; flex-direction:column; gap:16px;">
+      <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#b3b8ff;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:rgba(255,255,255,.14); font-family:'JetBrains Mono',monospace; font-size:12px;">13</span>Success metrics</span>
+      <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:16ch;">Past the 40% target, <span style=" color:#b3b8ff;">and a happier team.</span></h2>
+    </div>
+    <div style="position:relative; margin-top:32px; display:flex; flex-direction:column; border-top:1px solid rgba(255,255,255,.14);">
+      <div style="display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr); gap:12px; padding:12px 0; border-bottom:1px solid rgba(255,255,255,.1); font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#b4b6bd;"><span>KPI</span><span>Before</span><span>After</span></div>
+      <div style="display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr); gap:12px; padding:18px 0; border-bottom:1px solid rgba(255,255,255,.1); align-items:baseline;"><span style="font-size:16px;">Time for a CM to process a case</span><span style="font-size:16px; color:#b4b6bd;">50 min</span><span style="font-size:clamp(22px,2.4vw,32px); font-weight:500; letter-spacing:-0.03em; color:#b3b8ff;"><span data-count="25" data-suffix=" min">25 min</span></span></div>
+      <div style="display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr); gap:12px; padding:18px 0; border-bottom:1px solid rgba(255,255,255,.1); align-items:baseline;"><span style="font-size:16px;">Section switches per case</span><span style="font-size:16px; color:#b4b6bd;">15+</span><span style="font-size:clamp(22px,2.4vw,32px); font-weight:500; letter-spacing:-0.03em; color:#b3b8ff;">3–5</span></div>
+      <div style="display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr); gap:12px; padding:18px 0; border-bottom:1px solid rgba(255,255,255,.1); align-items:baseline;"><span style="font-size:16px;">Credit-team NPS</span><span style="font-size:16px; color:#b4b6bd;">Baseline</span><span style="font-size:clamp(22px,2.4vw,32px); font-weight:500; letter-spacing:-0.03em; color:#b3b8ff;"><span data-count="20" data-prefix="+" data-suffix=" pts">+20 pts</span></span></div>
+      <div style="display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr); gap:12px; padding:18px 0; border-bottom:1px solid rgba(255,255,255,.1); align-items:baseline;"><span style="font-size:16px;">Excel CAM usage</span><span style="font-size:16px; color:#b4b6bd;">Every case</span><span style="font-size:16px; color:#e7e7ea;">Being phased out as PD, insurance and disbursement move into the LOS</span></div>
+    </div>
+    <p style="position:relative; margin-top:20px; font-size:16px; color:#b4b6bd; max-width:60ch;">Business impact: each credit manager can now underwrite roughly twice as many cases in the same time.</p>
+  </div>
+</section>
+
+<section id="collab" data-screen-label="14 Collaboration" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">14</span>Collaboration</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">One owner, <span style=" color:#3036e8;">from PRD to production.</span></h2>
+    <p style="max-width:62ch; font-size:18px; color:#33353b;">I owned both product and design on this project. Writing the PRD and designing the screens myself meant every scope call was made with the research in hand, and nothing was lost between a product spec and a design file.</p>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">Owning both the PRD and the design kept scope decisions tied to research.</span></div>
+  </div>
+  <ol style="margin-top:28px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:12px;">
+    <li style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:8px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#3036e8;">Product · owned</span><span style="font-size:16px;">Wrote the CAM revamp PRD: problem, goals, success metrics, MVP scope and what stayed out of this release.</span></li>
+    <li style="padding:20px; border-radius:16px; background:#0f1013; color:#f4f5f9; display:flex; flex-direction:column; gap:8px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#b3b8ff;">Design · owned</span><span style="font-size:16px;">Ran the research, defined the IA and evaluation order, and designed the final UI in Figma.</span></li>
+    <li style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:8px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#3036e8;">Credit team</span><span style="font-size:16px;">Aligned with credit managers and checkers through interviews, design reviews and sign-off on evaluation order.</span></li>
+    <li style="padding:20px; border-radius:16px; background:#ffffff; border:1px solid rgba(15,16,19,.08); display:flex; flex-direction:column; gap:8px;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#3036e8;">Engineering</span><span style="font-size:16px;">Handed off Figma specs and acceptance criteria to the LOS frontend team and reviewed the build; the new module replaced the old CAM.</span></li>
+  </ol>
+</section>
+
+<section id="learnings" data-screen-label="15 Learnings" style="padding-top:clamp(88px,14vh,140px); scroll-margin-top:72px;">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <span style="display:inline-flex; align-items:center; gap:10px; font-size:14px; font-weight:500; color:#2026b5;"><span style="display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eceefe; font-family:'JetBrains Mono',monospace; font-size:12px;">15</span>Learnings &amp; next steps</span>
+    <h2 style="font-size:clamp(30px,3.8vw,52px); line-height:1.1; letter-spacing:-0.03em; font-weight:800; max-width:18ch;">Order beats <span style=" color:#3036e8;">more features.</span></h2>
+    <div style="display:flex; gap:12px; align-items:flex-start; max-width:68ch; padding:14px 18px; border-radius:12px; background:#eceefe; border-left:3px solid #3036e8;"><span style="flex:none; margin-top:3px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#2026b5;">Takeaway</span><span style="font-size:16px; line-height:1.55; color:#0f1013; font-weight:500;">Most of the time saved came from ordering what already existed.</span></div>
+  </div>
+  <div style="margin-top:28px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px;">
+    <div style="display:flex; flex-direction:column; gap:8px; padding-top:14px; border-top:2px solid #0f1013;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#4a4c53;">Challenge</span><span style="font-size:16px;">Fitting 7 sections and up to 5 applicants on one page without it becoming a wall of tables.</span></div>
+    <div style="display:flex; flex-direction:column; gap:8px; padding-top:14px; border-top:2px solid #0f1013;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#4a4c53;">Limitation</span><span style="font-size:16px;">Load speed and case tracking, both raised in interviews, were outside the scope of this release.</span></div>
+    <div style="display:flex; flex-direction:column; gap:8px; padding-top:14px; border-top:2px solid #3036e8;"><span style="font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; color:#2026b5;">Next</span><span style="font-size:16px;">Move PD notes, insurance calculation and disbursement into the LOS to retire the Excel CAM.</span></div>
+  </div>
+  <footer style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; margin-top:clamp(72px,10vh,112px); padding-top:24px; border-top:1px solid rgba(15,16,19,.1); font-size:15px; color:#4a4c53;">
+    <span style="color:#0f1013; font-weight:500;">Mayuri Patil</span>
+    <span style="font-family:'JetBrains Mono',monospace; font-size:13px;">Product design portfolio · 2026</span>
+    <div style="display:flex; flex-wrap:wrap; gap:20px;"><a href="https://www.linkedin.com/in/mayuripatil25" target="_blank" rel="noopener" style="color:#4a4c53; text-decoration:none;" style-hover="color:#0f1013;">LinkedIn</a><a href="mailto:mayuripatil25work@gmail.com" style="color:#4a4c53; text-decoration:none;" style-hover="color:#0f1013;">Email</a><a href="#overview" style="color:#4a4c53; text-decoration:none;" style-hover="color:#0f1013;">Back to top ↑</a></div>
+  </footer>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;showGaps&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Content&quot;}}">
+class Component extends DCLogic {
+  progressRef = React.createRef();
+  state = { rail: (typeof localStorage !== 'undefined' && localStorage.getItem('cam-case-rail')) || 'open', drawer: false, w: typeof window !== 'undefined' ? window.innerWidth : 1280, nav: 'overview', step: 0, pinned: false, path: 'old', hop: 0, cmp: 0 };
+  NAV = [
+    ['Context', [['overview', 'Project overview'], ['problem', 'Problem statement'], ['goals', 'Business goals']]],
+    ['Research', [['research', 'User research'], ['persona', 'User persona'], ['insights', 'Research insights'], ['journey', 'Journey map']]],
+    ['Define', [['framing', 'Problem framing']]],
+    ['Design', [['ideation', 'Ideation & MVP'], ['ia', 'User flow & IA'], ['ui', 'UI design']]],
+    ['Deliver', [['solution', 'Final solution'], ['metrics', 'Success metrics'], ['collab', 'Collaboration'], ['learnings', 'Learnings']]]
+  ];
+  OLD = ['CAM · Academics', 'Cost of education', 'Applicant', 'Co-applicant 1', 'Co-applicant 2', 'Co-applicant 3', 'Co-applicant 4', 'Bank details', 'Bureau details', 'Overview score', 'Eligibility score', 'Final score', 'Student income', 'Co-applicant income', 'Excel CAM', 'Google Chat'];
+  NEW = ['Summary', 'Applicants side by side', 'Income & liabilities', 'Repayment & deviations'];
+  STEPS = [
+    ['Summary first', 'summary', 'Applicant snapshot, actions and credit assessment scorecards before any table.', 0.066],
+    ['Education & affordability', 'education', 'Academics, test scores, course and institute, each with its score inline.', 0.105],
+    ['Applicants side by side', 'applicants', 'Student and every co-borrower as columns: identity, contact and employment.', 0.30],
+    ['Bureau, per applicant', 'bureau', 'CIBIL score, accounts, DPD and enquiries for each applicant, scored in place.', 0.441],
+    ['Banking', 'banking', 'Accounts per applicant with average balance, bounces and the repayment account.', 0.497],
+    ['Income & liabilities', 'income', 'Tick which income and EMI sources count; totals update automatically, with no Excel.', 0.581],
+    ['Repayment & deviations', 'repayment', 'EMI, interest-only and hybrid product cards, then deviations by severity.', 0.748]
+  ];
+  CMP = [
+    ['How do the applicants compare?', 0.163, 0.30, '5 tabs', '1 table', 'Student and four co-applicants each behind a tab.', 'Every applicant is a column; one row answers one question.'],
+    ['Why this score?', 0.645, 0.066, '3 tabs', 'inline', 'Overview, eligibility and final scores in separate tabs, away from their data.', 'Scorecards at the top and a badge beside every scored field.'],
+    ['Which deviations matter?', 0.84, 0.90, 'flat list', 'by severity', 'Deviation rows of value against criteria, all weighted equally.', 'Category and high/medium/low severity; manual deviations added in place.']
+  ];
+  ids() { return this.NAV.flatMap(g => g[1].map(x => x[0])); }
+  motionOff() { return (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  setupMotion() {
+    if (this.motionOff() || typeof IntersectionObserver === 'undefined') return;
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    const dot = document.querySelector('[data-live]');
+    if (dot) dot.animate([{ boxShadow: '0 0 0 0 rgba(26,158,92,.55)' }, { boxShadow: '0 0 0 8px rgba(26,158,92,0)' }], { duration: 1800, iterations: Infinity });
+    const hero = document.querySelectorAll('#overview > *');
+    hero.forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 80 + i * 90, easing: ease, fill: 'backwards' }));
+    const sel = 'main section:not(#overview) > *, main > div[style*="Part"], main section:not(#overview) [style*="grid-template-columns:repeat(auto-fit"] > *, main section:not(#overview) ol > li';
+    const els = [...new Set(document.querySelectorAll('main section:not(#overview) > *, main section:not(#overview) [style*="repeat(auto-fit"] > *'))];
+    document.querySelectorAll('main > div').forEach(d => { if (!d.closest('section')) els.push(d); });
+    const vh = window.innerHeight;
+    this.mio = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return; const el = e.target; this.mio.unobserve(el);
+      const sib = el.parentElement ? [...el.parentElement.children].indexOf(el) : 0;
+      const isCard = el.parentElement && /repeat\(auto-fit/.test(el.parentElement.getAttribute('style') || '');
+      el.animate([{ opacity: 0, transform: isCard ? 'translateY(20px) scale(.98)' : 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: isCard ? Math.min(sib, 6) * 80 : 0, easing: ease, fill: 'backwards' });
+      el.querySelectorAll('[data-bar]').forEach((b, i) => b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 900, delay: 200 + i * 110, easing: ease, fill: 'backwards' }));
+      el.querySelectorAll('[data-count]').forEach(c => this.countUp(c));
+    }), { rootMargin: '0px 0px -10% 0px', threshold: 0.05 });
+    els.forEach(el => { if (el.getBoundingClientRect().top > vh) this.mio.observe(el); });
+    document.querySelectorAll('#overview [data-count]').forEach(c => this.countUp(c, 500));
+    this.mfb = setTimeout(() => {}, 0);
+  }
+  countUp(el, delay) {
+    if (el.__counted) return; el.__counted = true;
+    const to = Number(el.dataset.count), pre = el.dataset.prefix || '', suf = el.dataset.suffix || '', t0 = performance.now() + (delay || 150);
+    const step = now => { const p = Math.max(0, Math.min(1, (now - t0) / 1100)), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = pre + Math.round(to * e) + suf; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  componentDidMount() {
+    requestAnimationFrame(() => this.setupMotion());
+    this.onScroll = () => { if (this.raf) return; this.raf = requestAnimationFrame(() => { this.raf = 0; this.tick(); }); };
+    this.onResize = () => { this.setState({ w: window.innerWidth }); this.scrollShots(false); };
+    window.addEventListener('scroll', this.onScroll, { passive: true });
+    window.addEventListener('resize', this.onResize);
+    this.onKey = e => { if (e.key === '[' && !/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName || '')) this.toggleRail(); if (e.key === 'Escape' && this.state.drawer) this.setState({ drawer: false }); };
+    window.addEventListener('keydown', this.onKey);
+    const pb = document.getElementById('problem');
+    if (pb && typeof IntersectionObserver !== 'undefined') {
+      this.pio = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { this.pio.disconnect(); this.playPath(); } }, { threshold: 0.2 });
+      this.pio.observe(pb);
+    } else this.playPath();
+    if (!this.motionOff()) this.stepT = setInterval(() => { if (!this.state.pinned && !document.hidden) this.setState(x => ({ step: (x.step + 1) % this.STEPS.length }), () => this.scrollShots(true)); }, 6000);
+    document.querySelectorAll('[data-sv] img').forEach(v => { if (!v.complete) v.addEventListener('load', () => this.scrollShots(false)); });
+    requestAnimationFrame(() => this.scrollShots(false));
+    this.t1 = setTimeout(() => this.scrollShots(false), 1200);
+    this.tick();
+  }
+  componentWillUnmount() {
+    window.removeEventListener('scroll', this.onScroll); window.removeEventListener('resize', this.onResize); window.removeEventListener('keydown', this.onKey); if (this.mio) this.mio.disconnect();
+    if (this.pio) this.pio.disconnect(); clearInterval(this.hopT); clearInterval(this.stepT); clearTimeout(this.t1);
+  }
+  setRail(r) { this.setState({ rail: r }); try { localStorage.setItem('cam-case-rail', r); } catch (e) {} }
+  toggleRail() { if (this.state.w >= 1100) this.setRail(this.state.rail === 'open' ? 'mini' : 'open'); else this.setState(s => ({ drawer: !s.drawer })); }
+  playPath() {
+    clearInterval(this.hopT);
+    const list = this.state.path === 'old' ? this.OLD : this.NEW;
+    if (this.motionOff()) { this.setState({ hop: list.length }); return; }
+    let n = 0; this.setState({ hop: 0 });
+    this.hopT = setInterval(() => { n += 1; this.setState({ hop: n }); if (n >= list.length) clearInterval(this.hopT); }, this.state.path === 'old' ? 220 : 450);
+  }
+  scrollShots(smooth) {
+    const c = this.CMP[this.state.cmp];
+    [['before', c[1]], ['after', c[2]], ['view', this.STEPS[this.state.step][3]]].forEach(([k, f]) => {
+      const box = document.querySelector('[data-sv="' + k + '"]'), img = box && box.querySelector('img');
+      if (!box || !img || !img.clientHeight) return;
+      const top = img.clientHeight * f;
+      if (smooth && box.scrollTo && !this.motionOff()) box.scrollTo({ top, behavior: 'smooth' }); else box.scrollTop = top;
+    });
+  }
+  tick() {
+    const y = window.scrollY, vh = window.innerHeight, max = document.documentElement.scrollHeight - vh;
+    if (this.progressRef.current) this.progressRef.current.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+    let nav = 'overview';
+    this.ids().forEach(id => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top < vh * 0.35) nav = id; });
+    if (nav !== this.state.nav) this.setState({ nav });
+  }
+  renderVals() {
+    const s = this.state, mini = s.rail === 'mini', A = '#3036e8', INK = '#0f1013', RUST = '#e5484d', wide = s.w >= 1100, narrow = s.w < 900;
+    const list = s.path === 'old' ? this.OLD : this.NEW, isOld = s.path === 'old', cur = this.STEPS[s.step], c = this.CMP[s.cmp];
+    let curPhase = '', curLabel = '', idx = 0, curIdx = 0;
+    const rail = this.NAV.map(([phase, items]) => {
+      const active = items.some(i => i[0] === s.nav);
+      return { phase, pc: active ? A : '#55575e', items: items.map(([id, label]) => {
+        idx += 1; const on = s.nav === id;
+        if (on) { curPhase = phase; curLabel = label; curIdx = idx; }
+        return { onClick: () => { if (this.state.drawer) this.setState({ drawer: false }); }, cur: on ? 'true' : 'false', sh: on ? '0 1px 2px rgba(15,16,19,.08)' : 'none', href: '#' + id, label, n: String(idx).padStart(2, '0'), bg: on ? '#ffffff' : 'transparent', color: on ? INK : '#55575e', nc: on ? A : '#6c6e75' };
+      }) };
+    });
+    const ledger = [['CAM go-through', 10, 10, '~10 min'], ['PD with student', 5, 10, '5–10 min'], ['PD data entry in Excel', 5, 5, '5 min'], ['PD per co-borrower', 5, 5, '5 min each'], ['Product configuration', 10, 15, '10–15 min']];
+    const tag = (p) => p === 'P1' ? { pBg: '#0f1013', pColor: '#ffffff' } : p === 'P2' ? { pBg: '#eceefe', pColor: '#2026b5' } : { pBg: '#ffffff', pColor: '#55575e' };
+    const arrows = (arr) => arr.map((t, i) => ({ t, arrow: i < arr.length - 1 ? '→' : '' }));
+    const ext = ['Excel CAM', 'Sheet notes', 'Google Chat'];
+    return {
+      progressRef: this.progressRef,
+      showGaps: this.props.showGaps ?? true,
+      layoutCols: wide ? (mini ? '64px minmax(0,1fr)' : '240px minmax(0,1fr)') : 'minmax(0,1fr)',
+      headStatus: s.w >= 820 ? 'flex' : 'none',
+      layoutGap: wide ? (mini ? 'clamp(20px,3vw,40px)' : 'clamp(24px,4vw,64px)') : '0px',
+      aPos: wide ? 'sticky' : 'fixed', aTop: wide ? '84px' : '60px', aBottom: wide ? 'auto' : '0px',
+      aWidth: wide ? (mini ? '64px' : '240px') : 'min(300px,86vw)', aMaxH: wide ? 'calc(100vh - 100px)' : 'none',
+      aPad: wide ? '24px 0 40px' : '20px 14px 32px', aBg: wide ? 'transparent' : '#ffffff',
+      aShadow: !wide && s.drawer ? '0 24px 60px -20px rgba(17,20,61,.4)' : 'none',
+      aTransform: wide || s.drawer ? 'translateX(0)' : 'translateX(-105%)', aVis: wide || s.drawer ? 'visible' : 'hidden',
+      drawerOpen: !wide && s.drawer, closeDrawer: () => this.setState({ drawer: false }),
+      toggleRail: () => this.toggleRail(),
+      collapseRail: () => wide ? this.setRail(mini ? 'open' : 'mini') : this.setState({ drawer: false }),
+      railExpanded: wide ? (mini ? 'false' : 'true') : (s.drawer ? 'true' : 'false'),
+      toggleLabel: wide ? (mini ? 'Expand contents' : 'Collapse contents') : (s.drawer ? 'Hide contents' : 'Show contents'),
+      collapseLabel: wide ? (mini ? 'Expand' : 'Collapse') : 'Close',
+      toggleBg: (wide && !mini) || s.drawer ? '#eceefe' : '#ffffff', toggleColor: (wide && !mini) || s.drawer ? '#3036e8' : '#0f1013',
+      chevronRot: wide && mini ? '180deg' : '0deg', headJustify: wide && mini ? 'center' : 'space-between',
+      labelDisplay: wide && mini ? 'none' : 'block', miniDisplay: wide && mini ? 'block' : 'none',
+      itemCols: wide && mini ? '1fr' : '26px minmax(0,1fr)', itemJustify: wide && mini ? 'center' : 'stretch',
+      groupGap: wide && mini ? '4px' : '18px',
+      rail, curPhase: curPhase || 'Context', curLabel: (curLabel || 'Project overview') + ' · ' + String(curIdx || 1).padStart(2, '0') + '/15',
+      pathTabs: [['old', 'Old CAM'], ['new', 'New CAM']].map(([k, label]) => ({ label, sel: s.path === k ? 'true' : 'false',
+        bg: s.path === k ? '#ffffff' : 'transparent', sh: s.path === k ? '0 1px 2px rgba(15,16,19,.1)' : 'none', color: s.path === k ? INK : '#55575e',
+        onClick: () => this.setState({ path: k }, () => this.playPath()) })),
+      hopCount: String(Math.min(s.hop, list.length)), hopColor: isOld ? RUST : A,
+      hopLabel: isOld ? 'places visited to review one case' : 'sections, all on one page',
+      hops: list.map((label, i) => { const done = i < s.hop, now = i === s.hop - 1;
+        return { label, bg: now ? (isOld ? RUST : A) : done ? (isOld ? '#fdecec' : '#eceefe') : '#f4f4f2',
+          color: now ? '#ffffff' : done ? (isOld ? '#a3262a' : '#2026b5') : '#6c6e75', sh: done || now ? 'none' : 'inset 0 0 0 1px rgba(15,16,19,.06)' }; }),
+      replay: () => this.playPath(),
+      ledger: ledger.map(([label, a, b, val]) => ({ label, val, left: (a === b ? 0 : a / 15 * 100) + '%', width: (a === b ? a / 15 * 100 : (b - a) / 15 * 100) + '%' })),
+      affinity: [
+        ['Work leaves the LOS', 'P1', ['“We use an Excel sheet for the CAM.”', 'PD notes on a Google Sheet, first on sticky notes', 'ScoreMe for bank statement analysis', 'Google Chat for pending items and handoffs']],
+        ['Memory does the joining', 'P1', ['“We rely on memory more than the LOS, e.g. for the co-applicant’s and student’s addresses.”', 'Days after a PD, can’t recall what was discussed', 'Wants case notes with history']],
+        ['Comparison is manual', 'P1', ['“Basic details of every applicant should be visible in one view.”', 'Student and co-borrower address comparison', '“Similar data should follow the same layout for every applicant.”']],
+        ['Rules are opaque', 'P2', ['“Some deviations are hard to understand.”', '“The manual deviation dropdown list is vague.”', 'Custom product logic unclear', 'High FOIR not flagged as a deviation']],
+        ['Speed & visibility', 'Out', ['“Loading time is slow.”', '“Reload time is slow.”', 'Wants a log of cases processed']]
+      ].map(([title, p, notes], i) => Object.assign({ title, p: p === 'Out' ? 'Out of scope' : p, notes, sticky: ['#fff1b8','#ffd9e6','#d9e4ff','#d6f3df','#ece2ff'][i], tilt: ['-0.6deg','0.5deg','-0.3deg','0.6deg','-0.5deg'][i] }, tag(p))),
+      jtbd: [
+        ['a case lands in my CM decision bucket,', 'the whole applicant picture on one screen,', 'judge it without rebuilding it in Excel.'],
+        ['I run a PD with a student or co-borrower,', 'the case summary and earlier notes in front of me,', 'ask the right questions without relying on memory.'],
+        ['I recommend a case for sanction,', 'my reasoning recorded with the case,', 'let the checker decide without a chat thread.']
+      ].map(([when, want, so]) => ({ when, want, so })),
+      journey: [
+        ['Pick a case', 'Check team-view buckets (PD review pending) and Google Chat', 'Neutral', 'Pending items tracked in chat and Drive', 'Case summary visible from the queue'],
+        ['Review the CAM', 'Academics, gaps, bureau, FOIR; switch tabs per applicant', 'Frustrated', '15+ switches; details held in memory', 'One page in evaluation order'],
+        ['Run the PD', 'Call the student and co-borrowers; note answers', 'Frustrated', 'Notes in Excel or sticky notes; forgotten later', 'Case summary on screen during PD'],
+        ['Configure product', 'Set amount, rate, tenure, moratorium, fees', 'Stressed', 'Logic unclear; recalculated in Excel', 'Product cards with live calculation'],
+        ['Recommend to the CC', 'Explain why to recommend or reject', 'Uneasy', 'Reasoning sent over Google Chat', 'Notes and decisions logged in the LOS']
+      ].map(([stage, action, emotion, friction, opp], i) => ({ n: '0' + (i + 1), stage, action, emotion, friction, opp,
+        eBg: emotion === 'Neutral' ? '#e8eaf2' : '#fdecec', eColor: emotion === 'Neutral' ? '#33353b' : '#a3262a' })),
+      hmw: [
+        ['show every applicant’s details in one view so comparison doesn’t rely on memory?', 'P1'],
+        ['put each score beside the data that produced it?', 'P1'],
+        ['let analysts reach any section without losing their place?', 'P1'],
+        ['keep reasons and handoffs inside the LOS instead of chat?', 'P2']
+      ].map(([q, p]) => ({ q, p, bg: p === 'P1' ? '#0f1013' : '#eceefe', color: p === 'P1' ? '#ffffff' : '#2026b5' })),
+      iaOld: [
+        ['Academics & cost of education', ['Academics & course', 'Cost of education']],
+        ['Applicant & co-applicant details', ['Applicant', 'Co-app 1', 'Co-app 2', 'Co-app 3', 'Co-app 4', '× Basic / Bank / Bureau']],
+        ['Credit assessment', ['Overview', 'Eligibility', 'Final score']],
+        ['Policy deviations', ['Flat table']],
+        ['Collateral details', ['Property / movable']],
+        ['Assessment of limits', ['Student income', 'Co-app 1–3', 'Loan eligibility']],
+        ['Loan sanctioning', ['Particulars']]
+      ].map(([s2, tabs]) => ({ s: s2, tabs })),
+      iaNew: ['Academics', 'Demographics · all applicants', 'Bureau', 'Banking', 'Income & liabilities', 'PD', 'Repayment', 'Deviations'].map((s2, i) => ({ s: s2, n: '0' + (i + 1) })),
+      flowOld: arrows(['Open case', 'CAM tab', 'Academics tabs', 'Applicant tabs ×5', 'Score tabs ×3', 'Excel CAM', 'PD tab', 'Sheet notes', 'Product config', 'Google Chat']).map(f => Object.assign(f, ext.includes(f.t) ? { bg: '#fdecec', color: '#a3262a' } : { bg: '#ffffff', color: '#33353b' })),
+      flowNew: arrows(['Open case', 'Summary', 'Quick-jump sections', 'Repayment cards', 'Recommend with notes']),
+      flowCols: narrow ? 'minmax(0,1fr)' : 'minmax(0,0.85fr) minmax(0,1.6fr)',
+      rowCols: narrow ? 'minmax(0,1fr)' : 'minmax(0,0.8fr) minmax(0,1.2fr)',
+      steps: this.STEPS.map(([t, slug, dd], i) => ({ t, dd, n: '0' + (i + 1), on: s.step === i, sel: s.step === i ? 'true' : 'false',
+        bg: s.step === i ? '#f1f2fe' : 'transparent', nc: s.step === i ? A : '#6c6e75', tc: s.step === i ? INK : '#55575e',
+        onClick: () => this.setState({ step: i, pinned: true }, () => requestAnimationFrame(() => this.scrollShots(true))) })),
+      curSlug: cur[1], curN: '0' + (s.step + 1),
+      cmpTabs: this.CMP.map(([label], i) => ({ label, sel: s.cmp === i ? 'true' : 'false',
+        bg: s.cmp === i ? INK : '#ffffff', color: s.cmp === i ? '#ffffff' : '#55575e', sh: s.cmp === i ? 'none' : '0 0 0 1px rgba(15,16,19,.12)',
+        onClick: () => this.setState({ cmp: i }, () => requestAnimationFrame(() => this.scrollShots(true))) })),
+      cmpOldTag: c[3], cmpNewTag: c[4], cmpBefore: c[5], cmpAfter: c[6]
+    };
+  }
+}
+</script>
+</body>
+</html>
